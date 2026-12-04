@@ -1,7 +1,7 @@
 // Builds the animated banner at the top of the profile README:
 // assets/header-light.svg and assets/header-dark.svg, in the sky colors of https://stillgrow.ing.
 // Edit the text below, then run: node scripts/header.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
 const NAME = "Hi, I'm Sangjin";
 const NAME_WIDTH = 433; // NAME in 700 56px Georgia, measured in Chrome. Keeps the wave in place with other fonts.
@@ -13,18 +13,24 @@ const THEMES = {
 	light: {
 		bg1: '#e4f5fe', bg2: '#c3eafd', text: '#1f2329', muted: '#3f4752', accent: '#1a6189',
 		blob1: '#ffffff', blob1Op: 0.75, blob2: '#8fd3f7', blob2Op: 0.55,
-		term: '#1f2329', termBorder: '#1f2329', termText: '#e4f5fe', prompt: '#7cc8f0', ring: '#ffffff',
+		term: '#1f2329', termBorder: '#1f2329', termText: '#e4f5fe', prompt: '#7cc8f0',
 	},
 	dark: {
 		bg1: '#151518', bg2: '#1f3a4b', text: '#e7e7ea', muted: '#b4b8c0', accent: '#a3dcfa',
 		blob1: '#a3dcfa', blob1Op: 0.14, blob2: '#2f6a8a', blob2Op: 0.5,
-		term: '#0d0d10', termBorder: '#2a2a31', termText: '#e4f5fe', prompt: '#a3dcfa', ring: '#2c353c',
+		term: '#0d0d10', termBorder: '#2a2a31', termText: '#e4f5fe', prompt: '#a3dcfa',
 	},
 };
 
+// Everything is centered. The name and the waving hand are one line.
+const CX = 500;
+const WAVE_GAP = 14;
+const WAVE_W = 50;
+const NAME_X = Math.round(CX - (NAME_WIDTH + WAVE_GAP + WAVE_W) / 2);
+
 // Terminal layout and typing speed.
-const TERM = { x: 64, y: 192, w: 560, h: 88 };
-const TEXT_X = 116; // first character, after the "$" prompt
+const TERM = { x: 220, y: 192, w: 560, h: 88 };
+const TEXT_X = TERM.x + 52; // first character, after the "$" prompt
 const TEXT_Y = 258;
 const CHAR_W = 12; // 20px monospace; textLength makes every font match
 const SLOT = 4; // seconds per phrase
@@ -32,9 +38,6 @@ const CYCLE = SLOT * PHRASES.length;
 const TYPE = 0.06; // seconds per character
 const HOLD_END = 3.2; // erase starts here, inside a slot
 const ERASE_END = 3.6;
-
-const AVATAR = { cx: 836, cy: 160, r: 100 };
-const avatar = readFileSync(new URL('../assets/avatar.jpg', import.meta.url)).toString('base64');
 
 const pct = (t) => `${+((t / CYCLE) * 100).toFixed(3)}%`;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -72,7 +75,7 @@ function phraseSvg(text, i, c) {
 
 const sparkle = 'M0,-9 C1.4,-1.4 1.4,-1.4 9,0 C1.4,1.4 1.4,1.4 0,9 C-1.4,1.4 -1.4,1.4 -9,0 C-1.4,-1.4 -1.4,-1.4 0,-9Z';
 const SPARKLES = [
-	[600, 62, 0], [680, 292, 1.1], [968, 58, 0.6], [560, 168, 1.8], [972, 270, 2.4], [700, 120, 3.0],
+	[110, 72, 0], [892, 62, 0.6], [150, 252, 1.1], [858, 262, 1.8], [60, 168, 2.4], [946, 170, 3.0],
 ];
 
 function build(c) {
@@ -86,7 +89,6 @@ function build(c) {
 		</linearGradient>
 		<clipPath id="card"><rect width="1000" height="320" rx="24"/></clipPath>
 		<clipPath id="term"><rect x="${TERM.x}" y="${TERM.y}" width="${TERM.w}" height="${TERM.h}" rx="14"/></clipPath>
-		<clipPath id="face"><circle cx="${AVATAR.cx}" cy="${AVATAR.cy}" r="${AVATAR.r}"/></clipPath>
 		<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="36"/></filter>
 	</defs>
 	<style>
@@ -100,10 +102,6 @@ function build(c) {
 			10% { transform: rotate(16deg); } 20% { transform: rotate(-8deg); } 30% { transform: rotate(16deg); }
 			40% { transform: rotate(-4deg); } 50% { transform: rotate(10deg); }
 		}
-		.bob { animation: bob 5s ease-in-out infinite; }
-		@keyframes bob { 50% { transform: translateY(-9px); } }
-		.orbit { transform-origin: ${AVATAR.cx}px ${AVATAR.cy}px; animation: orbit 12s linear infinite; }
-		@keyframes orbit { to { transform: rotate(360deg); } }
 		.d1 { animation: d1 18s ease-in-out infinite; }
 		.d2 { animation: d2 22s ease-in-out infinite; }
 		.d3 { animation: d3 15s ease-in-out infinite; }
@@ -131,9 +129,9 @@ function build(c) {
 		</g>
 		${SPARKLES.map(([x, y, d]) => `<g transform="translate(${x} ${y})"><path class="spark" d="${sparkle}" fill="${c.accent}" style="animation-delay: -${d}s"/></g>`).join('\n\t\t')}
 
-		<text class="serif" x="64" y="112" textLength="${NAME_WIDTH}" lengthAdjust="spacing" fill="${c.text}">${esc(NAME)}</text>
-		<text class="emoji wave" x="${64 + NAME_WIDTH + 14}" y="110">👋</text>
-		<text class="sans" x="66" y="156" fill="${c.muted}">${esc(TAGLINE)}</text>
+		<text class="serif" x="${NAME_X}" y="112" textLength="${NAME_WIDTH}" lengthAdjust="spacing" fill="${c.text}">${esc(NAME)}</text>
+		<text class="emoji wave" x="${NAME_X + NAME_WIDTH + WAVE_GAP}" y="110">👋</text>
+		<text class="sans" x="${CX}" y="156" text-anchor="middle" fill="${c.muted}">${esc(TAGLINE)}</text>
 
 		<rect x="${TERM.x}" y="${TERM.y}" width="${TERM.w}" height="${TERM.h}" rx="14" fill="${c.term}" stroke="${c.termBorder}"/>
 		<g clip-path="url(#term)">
@@ -142,12 +140,6 @@ function build(c) {
 			<circle cx="${TERM.x + 58}" cy="${TERM.y + 20}" r="5.5" fill="#28c840"/>
 			<text class="mono" x="${TERM.x + 24}" y="${TEXT_Y}" fill="${c.prompt}">$</text>
 			${PHRASES.map((p, i) => phraseSvg(p, i, c)).join('')}
-		</g>
-
-		<g class="bob">
-			<circle cx="${AVATAR.cx}" cy="${AVATAR.cy}" r="${AVATAR.r + 8}" fill="${c.ring}"/>
-			<image href="data:image/jpeg;base64,${avatar}" x="${AVATAR.cx - AVATAR.r}" y="${AVATAR.cy - AVATAR.r}" width="${AVATAR.r * 2}" height="${AVATAR.r * 2}" clip-path="url(#face)"/>
-			<g class="orbit"><circle cx="${AVATAR.cx}" cy="${AVATAR.cy - AVATAR.r - 22}" r="7" fill="${c.accent}"/></g>
 		</g>
 	</g>
 </svg>
